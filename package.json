@@ -1,0 +1,29 @@
+{
+  "name": "ledger-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first U.S. GAAP financial accounting & three-statement practice studio for investment analysts",
+  "workspaces": [
+    "packages/accounting-engine",
+    "packages/server",
+    "packages/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c cyan,green \"npm --workspace=@ledger-studio/server run dev\" \"npm --workspace=@ledger-studio/web run dev\"",
+    "build": "npm --workspace=@ledger-studio/accounting-engine run build && npm --workspace=@ledger-studio/web run build && npm --workspace=@ledger-studio/server run build",
+    "build:static": "npm --workspace=@ledger-studio/accounting-engine run build && VITE_STATIC_MODE=true npm --workspace=@ledger-studio/web run build",
+    "start": "npm --workspace=@ledger-studio/server run start",
+    "test": "npm --workspace=@ledger-studio/accounting-engine run test && npm --workspace=@ledger-studio/server run test",
+    "test:engine": "npm --workspace=@ledger-studio/accounting-engine run test",
+    "test:server": "npm --workspace=@ledger-studio/server run test",
+    "test:e2e": "node e2e/walkthrough.mjs",
+    "typecheck": "npm --workspace=@ledger-studio/accounting-engine run typecheck && npm --workspace=@ledger-studio/server run typecheck && npm --workspace=@ledger-studio/web run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "playwright-core": "^1.51.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}
