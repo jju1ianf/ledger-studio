@@ -234,7 +234,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                 <div style={{ fontSize: 13.5 }}>
                   <strong>Original Facts:</strong> {m.originalFacts}
                 </div>
-                <div style={{ fontSize: 13.5, color: '#ffb8ae' }}>
+                <div style={{ fontSize: 13.5, color: 'var(--accent-coral)' }}>
                   <strong>What Went Wrong:</strong> {m.userAnswer}
                 </div>
 
@@ -244,7 +244,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                       <strong>Walkthrough Verification:</strong> Review the correct U.S. GAAP treatment below, verify you
                       can explain which statement lines change, then mark resolved — or launch a fresh variation drill!
                     </div>
-                    <div style={{ fontSize: 13.5, color: '#6ee7b7' }}>
+                    <div style={{ fontSize: 13.5, color: 'var(--accent-emerald)' }}>
                       <strong>Correct GAAP Treatment:</strong> {m.correctTreatment}
                     </div>
                     <div className="row-wrap">

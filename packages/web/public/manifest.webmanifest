@@ -1,13 +1,13 @@
 {
   "name": "Ledger Studio",
   "short_name": "Ledger Studio",
-  "description": "Local-first U.S. GAAP financial accounting & three-statement practice studio",
+  "description": "Offline U.S. GAAP financial accounting study & practice companion",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0d141b",
-  "theme_color": "#0d141b",
+  "background_color": "#f5f2eb",
+  "theme_color": "#f5f2eb",
   "icons": [
     {
       "src": "./icon-192.png",

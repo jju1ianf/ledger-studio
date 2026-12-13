@@ -8,3 +8,4 @@ export * from './monthlyCloses.js';
 export * from './drills.js';
 export * from './analystCases.js';
 export * from './curriculum.js';
+export * from './courseLessons.js';

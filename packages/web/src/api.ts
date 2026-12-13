@@ -13,7 +13,7 @@ import { localBackend } from './localBackend';
 
 export interface ResumeState {
   hasStarted: boolean;
-  section: 'home' | 'first_sale' | 'guided' | 'close' | 'drills' | 'cases' | 'review';
+  section: 'home' | 'learn' | 'first_sale' | 'guided' | 'close' | 'drills' | 'cases' | 'review';
   label: string;
   stateJson: Record<string, unknown>;
   updatedAt: string;

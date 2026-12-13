@@ -184,7 +184,7 @@ try {
   // Submit Close v1 (with balanced-but-wrong inventory expense trap!)
   await page.getByTestId('close-submit-btn').click();
   const v1Report = await page.getByTestId('close-report').innerText();
-  assert(v1Report.includes('Balance Sheet: Balanced'), 'v1 should balance despite wrong COGS');
+  assert(v1Report.toLowerCase().includes('balance sheet: balanced'), 'v1 should balance despite wrong COGS');
   assert(v1Report.includes('1 Issue Found') || v1Report.includes('Issues Found'), 'v1 should flag balanced-but-wrong issue');
   await snap(page, '03-close-v1-error');
 
@@ -264,6 +264,39 @@ try {
   });
   assert(importRes.ok, 'Import backup should validate & succeed');
   console.log('✓ 7. Versioned JSON Backup Export & Validated Import verified');
+
+  // 8. Subway Course Reader (7 Modules / 14 Chapters) + New FIFO/LIFO Drill + iPhone 390x844 Portrait Verification
+  await page.getByTestId('nav-learn').click();
+  await page.getByTestId('active-lesson-article').waitFor();
+  await page.getByTestId('syllabus-lesson-m4_l1_inventory_lifo_fifo').click();
+  await page.getByTestId('lesson-check-opt-lifo_higher_cfo').click();
+  const checkFb = await page.getByTestId('lesson-check-feedback').innerText();
+  assert(checkFb.includes('Exact'), 'Expected FIFO/LIFO chapter inline check to pass');
+  await snap(page, '08-desktop-course-reader');
+
+  await page.getByTestId('lesson-to-drill-btn').click();
+  await page.getByTestId('drill-card').waitFor();
+  await page.getByRole('button', { name: 'All Topics' }).click();
+  await page.getByTestId('drill-type-ratio_analysis').click();
+  await page.getByTestId('drill-card').waitFor();
+
+  // iPhone 390x844 Subway Portrait Verification (zero horizontal overflow + bottom nav!)
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId('mobile-nav-learn').waitFor();
+  await page.getByTestId('mobile-nav-learn').click();
+  await page.getByTestId('active-lesson-article').waitFor();
+  const overflowLearn = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  assert(!overflowLearn, 'Subway Learn view must have zero horizontal overflow on 390px iPhone');
+  await snap(page, '09-iphone-subway-reader');
+
+  await page.getByTestId('mobile-nav-drills').click();
+  await page.getByTestId('drill-card').waitFor();
+  await snap(page, '10-iphone-practice-drill');
+
+  await page.locator('.brand').click();
+  await page.getByTestId('home-resume-btn').waitFor();
+  await snap(page, '11-iphone-editorial-desk');
+  console.log('✓ 8. Course Reader (7 modules), FIFO/LIFO & CCC drills, and iPhone 390x844 subway layout verified');
 
   assert.equal(errors.length, 0, `Unexpected browser console/page errors:\n${errors.join('\n')}`);
   console.log('\nALL E2E WALKTHROUGH CHECKS PASSED WITH 0 CONSOLE ERRORS!');

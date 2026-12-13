@@ -389,15 +389,16 @@ export const CloseBooksView: React.FC<CloseBooksViewProps> = ({
                     data-testid={`close-doc-${doc.id}`}
                     style={{
                       textAlign: 'left',
-                      background: active ? 'var(--bg-elevated)' : 'rgba(255,255,255,0.025)',
+                      background: active ? 'var(--accent-navy-tint)' : 'var(--bg-surface)',
                       border: `1px solid ${
                         st === 'flagged'
                           ? 'var(--accent-coral)'
                           : active
-                            ? 'var(--accent-gold)'
+                            ? 'var(--accent-navy)'
                             : 'var(--border-subtle)'
                       }`,
-                      borderRadius: 11,
+                      borderLeft: active ? '3px solid var(--accent-navy)' : undefined,
+                      borderRadius: 4,
                       padding: '10px 12px',
                       color: 'var(--text-primary)',
                     }}
@@ -794,7 +795,7 @@ export const CloseBooksView: React.FC<CloseBooksViewProps> = ({
                   {latestReport.issues.map((issue) => (
                     <div key={`${issue.sourceDocId}-${issue.errorPatternTag}`} className="panel-subtle stack-sm">
                       <div className="row-between">
-                        <strong style={{ color: '#ffb8ae' }}>{issue.headline}</strong>
+                        <strong style={{ color: 'var(--accent-coral)' }}>{issue.headline}</strong>
                         <button
                           type="button"
                           className="btn btn-sm btn-primary"

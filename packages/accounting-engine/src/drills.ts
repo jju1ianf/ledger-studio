@@ -8,7 +8,10 @@ export type AccountingDrillType =
   | 'cf_classify'
   | 'repair_entry'
   | 'interview_3stmt'
-  | 'two_period_flag';
+  | 'two_period_flag'
+  | 'fifo_lifo'
+  | 'leases_equity'
+  | 'ratio_analysis';
 
 export interface AccountingDrillMeta {
   id: AccountingDrillType;
@@ -66,6 +69,27 @@ export const ACCOUNTING_DRILL_TYPES: readonly AccountingDrillMeta[] = [
     title: 'Spot Red Flags Across Two Periods',
     topic: 'analysis',
     description: 'Read two periods of compact numbers and flag which divergence warrants analyst investigation.',
+    estimatedMinutes: 4,
+  },
+  {
+    id: 'fifo_lifo',
+    title: 'FIFO vs. LIFO & LIFO Reserve',
+    topic: 'assets_wc',
+    description: 'Compute LIFO vs. FIFO COGS, ending inventory, and convert LIFO inventory to FIFO via the LIFO reserve.',
+    estimatedMinutes: 4,
+  },
+  {
+    id: 'leases_equity',
+    title: 'Leases, PP&E Disposals & Equity',
+    topic: 'liabilities_equity',
+    description: 'Practice ASC 842 Finance vs. Operating leases, Gain/Loss on asset sales, Goodwill, and Treasury Stock.',
+    estimatedMinutes: 4,
+  },
+  {
+    id: 'ratio_analysis',
+    title: 'Working-Capital Days, CCC & DuPont ROE',
+    topic: 'analysis',
+    description: 'Calculate Cash Conversion Cycle (DIO + DSO − DPO), DuPont ROE, and interest coverage.',
     estimatedMinutes: 4,
   },
 ];
@@ -532,6 +556,160 @@ export function generateAccountingDrill(
         explanation:
           'When Accounts Receivable grows 6× faster than Revenue and drags CFO down by 71%, an analyst must inspect the AR aging schedule, payment terms, and Q4 shipment timing to separate healthy late-quarter demand from channel stuffing or deteriorating credit quality.',
         mistakePatternTag: 'missed_cash_conversion_divergence',
+      };
+    }
+
+    case 'fifo_lifo': {
+      const variants = [
+        () => {
+          const lifoInv = pickFrom(`${seed}-l`, [4200, 5600, 6800]);
+          const reserve = pickFrom(`${seed}-r`, [800, 1200, 1500]);
+          const fifoInv = lifoInv + reserve;
+          return {
+            inputMode: 'numeric_fill' as const,
+            title: 'LIFO Reserve Conversion to FIFO Inventory',
+            prompt: 'Convert the company’s reported LIFO Ending Inventory into equivalent FIFO Ending Inventory (in dollars) for a peer comp.',
+            assumptions: 'Footnote discloses a positive LIFO Reserve during rising prices.',
+            hint: 'FIFO Inventory = LIFO Inventory + LIFO Reserve.',
+            factRows: [
+              { label: 'Reported Ending Inventory (LIFO)', value: `$${lifoInv.toLocaleString()}` },
+              { label: 'Disclosed LIFO Reserve (Footnote)', value: `$${reserve.toLocaleString()}` },
+            ],
+            numericLabel: 'Equivalent FIFO Inventory ($)',
+            expectedCents: dollars(fifoInv),
+            explanation: `FIFO Inventory = LIFO Inventory ($${lifoInv.toLocaleString()}) + LIFO Reserve ($${reserve.toLocaleString()}) = $${fifoInv.toLocaleString()}.`,
+            tag: 'fifo_lifo_direction_error',
+          };
+        },
+        () => {
+          const oldCost = pickFrom(`${seed}-o`, [10, 12, 15]);
+          const newCost = oldCost + 4;
+          const units = 100;
+          const lifoCogs = units * newCost;
+          return {
+            inputMode: 'numeric_fill' as const,
+            title: 'LIFO COGS in Rising Prices',
+            prompt: `A retailer buys 100 units at $${oldCost} in January, then buys 100 more units at $${newCost} in February. It sells 100 units in March. Under LIFO, what is Cost of Goods Sold (in dollars)?`,
+            assumptions: 'Periodic LIFO costing.',
+            hint: 'LIFO = Last In, First Out — expense the newest (February) purchase layer first!',
+            factRows: [
+              { label: 'Jan Purchase Layer (Oldest)', value: `100 units @ $${oldCost} = $${(100 * oldCost).toLocaleString()}` },
+              { label: 'Feb Purchase Layer (Newest)', value: `100 units @ $${newCost} = $${(100 * newCost).toLocaleString()}` },
+              { label: 'March Units Sold', value: '100 units' },
+            ],
+            numericLabel: 'LIFO COGS ($)',
+            expectedCents: dollars(lifoCogs),
+            explanation: `Under LIFO (Last In, First Out), the 100 sold units come from the newest $${newCost} layer → COGS = 100 × $${newCost} = $${lifoCogs.toLocaleString()}.`,
+            tag: 'fifo_lifo_direction_error',
+          };
+        },
+      ];
+      const v = pickFrom(seed, variants)();
+      return {
+        id: `d-lifo-${seed}`,
+        drillType,
+        topic: 'assets_wc',
+        inputMode: v.inputMode,
+        title: v.title,
+        prompt: v.prompt,
+        assumptions: v.assumptions,
+        hint: v.hint,
+        factRows: v.factRows,
+        numericLabel: v.numericLabel,
+        expectedCents: v.expectedCents,
+        explanation: v.explanation,
+        mistakePatternTag: v.tag,
+      };
+    }
+
+    case 'leases_equity': {
+      const items = [
+        {
+          title: 'ASC 842: Finance Lease vs. Operating Lease EBITDA',
+          prompt:
+            'Two identical airlines lease identical jets with identical cash payments. Airline A classifies them as Finance Leases; Airline B classifies them as Operating Leases. Which airline reports HIGHER EBITDA?',
+          options: [
+            { id: 'airline_a', label: 'Airline A (Finance Lease) — because Amortization & Interest sit below EBITDA, whereas Operating Lease rent sits inside OpEx.' },
+            { id: 'airline_b', label: 'Airline B (Operating Lease) — because Operating Leases stay off the Income Statement.' },
+            { id: 'same', label: 'Identical EBITDA — both appear on the Balance Sheet under ASC 842.' },
+          ],
+          correct: 'airline_a',
+          hint: 'Think about where Operating Lease rent sits (OpEx, above EBITDA) vs. Finance Lease Depreciation & Interest (below EBITDA).',
+          explanation:
+            'Under ASC 842, both leases sit on the Balance Sheet, but Finance Leases split expense into Depreciation + Interest (below EBITDA), lifting reported EBITDA compared to an Operating Lease.',
+          tag: 'lease_classification_error',
+        },
+        {
+          title: 'PP&E Sale: Gain/Loss & Cash Flow Statement',
+          prompt:
+            'A company sells machinery (Original Cost $50k, Accumulated Depreciation $35k) for $20k cash. How does this hit the Income Statement and Cash Flow Statement?',
+          options: [
+            { id: 'gain_5k', label: '$5k Gain on Sale on I/S; $20k Investing inflow (CFI); subtract −$5k non-cash Gain out of CFO.' },
+            { id: 'loss_30k', label: '$30k Loss on Sale ($20k − $50k original cost); $20k Operating inflow.' },
+            { id: 'gain_20k', label: '$20k Gain on Sale; $20k CFO inflow.' },
+          ],
+          correct: 'gain_5k',
+          hint: 'First compute Net Book Value = Original Cost − Accumulated Depreciation ($50k − $35k = $15k).',
+          explanation:
+            'Net Book Value is $15k, so selling for $20k creates a $5k Gain on Sale. The full $20k cash received is Investing (CFI), so you back out −$5k from CFO so it is not double-counted.',
+          tag: 'ppe_disposal_nbv_error',
+        },
+        {
+          title: 'Share Buybacks (Treasury Stock)',
+          prompt:
+            'A company repurchases $150M of its own common stock for cash. What is the immediate impact on Total Equity, Cash, and Net Income?',
+          options: [
+            { id: 'treasury', label: 'Cash −$150M (CFF), Total Equity −$150M (via Treasury Stock contra-equity), Net Income $0.' },
+            { id: 'expense', label: 'Cash −$150M (CFO), Net Income −$150M.' },
+            { id: 'asset', label: 'Cash −$150M, Treasury Stock Asset +$150M, Total Equity unchanged.' },
+          ],
+          correct: 'treasury',
+          hint: 'A company cannot own itself as an asset or generate profit/loss trading its own shares.',
+          explanation:
+            'Repurchased shares go into Treasury Stock (a contra-equity account), reducing both Cash and Total Shareholders’ Equity by $150M with zero impact on Net Income.',
+          tag: 'treasury_stock_error',
+        },
+      ];
+      const chosen = pickFrom(seed, items);
+      return {
+        id: `d-le-${seed}`,
+        drillType,
+        topic: 'liabilities_equity',
+        inputMode: 'multiple_choice',
+        title: chosen.title,
+        prompt: chosen.prompt,
+        assumptions: 'U.S. GAAP (ASC 842 for leases). Ignore taxes.',
+        hint: chosen.hint,
+        options: chosen.options,
+        correctOptionId: chosen.correct,
+        explanation: chosen.explanation,
+        mistakePatternTag: chosen.tag,
+      };
+    }
+
+    case 'ratio_analysis': {
+      const dio = pickFrom(`${seed}-dio`, [45, 55, 65]);
+      const dso = pickFrom(`${seed}-dso`, [30, 40, 50]);
+      const dpo = pickFrom(`${seed}-dpo`, [25, 35, 45]);
+      const ccc = dio + dso - dpo;
+      return {
+        id: `d-rat-${seed}`,
+        drillType,
+        topic: 'analysis',
+        inputMode: 'numeric_fill',
+        title: 'Cash Conversion Cycle (Working-Capital Days)',
+        prompt: 'Compute the company’s Cash Conversion Cycle (CCC) in days from the activity ratios below (enter whole number of days).',
+        assumptions: '365-day year. Standard working-capital definitions.',
+        hint: 'CCC = DIO + DSO − DPO (subtract Payable Days because supplier credit reduces cash tied up!).',
+        factRows: [
+          { label: 'Days Inventory Outstanding (DIO)', value: `${dio} days` },
+          { label: 'Days Sales Outstanding (DSO)', value: `${dso} days` },
+          { label: 'Days Payable Outstanding (DPO)', value: `${dpo} days` },
+        ],
+        numericLabel: 'Cash Conversion Cycle (Days)',
+        expectedCents: dollars(ccc),
+        explanation: `CCC = DIO (${dio}) + DSO (${dso}) − DPO (${dpo}) = ${ccc} days of cash tied up in working capital.`,
+        mistakePatternTag: 'ccc_formula_error',
       };
     }
   }
